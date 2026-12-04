@@ -1,0 +1,46 @@
+@startuml
+title Appointment Booking & Priority Queue Scheduling Activity Diagram
+start
+
+:Patient logs into MediQueue Pro;
+:Browse Doctors and Specializations;
+:Select Doctor and Appointment Date;
+
+if (Is Doctor working on selected date?) then (yes)
+  :Select Preferred Time Slot;
+  if (Is time slot free and below daily capacity?) then (yes)
+    :Choose Clinical Priority Level (Normal / High / Emergency);
+    :Submit Appointment Booking;
+    
+    partition "Transaction & Token Engine" {
+      :Save Appointment in Database;
+      :Query Doctor's Existing Tokens for Date;
+      :TokenGenerator computes Next Sequential Token (e.g. T001, T002);
+      :Create Queue Entry with initial token;
+    }
+
+    partition "Priority Queue Resequencing" {
+      :Fetch all active waiting patients for doctor;
+      :PriorityQueueManager sorts by (Priority_Tier, Time, Arrival);
+      :Recalculate 1-based queue positions;
+      :Compute Estimated Waiting Time = (Position - 1) * AvgDuration;
+      :Update Database Queue Records;
+    }
+
+    partition "Real-Time Dispatch" {
+      :Generate Confirmation Notification;
+      :Broadcast Live QUEUE_UPDATED via WebSockets;
+    }
+
+    :Display Token Confirmation Screen to Patient;
+    stop
+  else (no)
+    :Display Slot Conflict / Capacity Exceeded Error;
+    :Prompt user to pick alternate time slot;
+    stop
+  endif
+else (no)
+  :Display Doctor Unavailable Warning;
+  stop
+endif
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+title Real-Time Doctor Consultation & Live Queue Update Sequence
+autonumber
+
+actor "Doctor" as Doc
+participant "Doctor Console\n(React UI)" as DocUI
+participant "FastAPI\nQueue Router" as API
+participant "QueueService" as QS
+participant "PriorityQueueManager\n(OOAD)" as PQM
+database "Relational DB\n(SQLAlchemy)" as DB
+participant "WebSocket\nConnectionManager" as WS
+actor "Patient" as Pat
+participant "Patient Portal\n(React WS Listener)" as PatUI
+
+Doc -> DocUI: Clicks "Call Next Patient" (Token T003)
+DocUI -> API: PUT /api/queue/{id}/call (Bearer Token)
+activate API
+
+API -> QS: call_next_patient(queue_id, doctor_user_id)
+activate QS
+
+QS -> DB: Update queue_status = 'Called'
+QS -> DB: Record called_at timestamp & audit log
+QS -> PQM: sort_priority_queue(active_items)
+activate PQM
+PQM --> QS: Updated queue positions & wait times
+deactivate PQM
+
+QS -> DB: Save resequenced positions
+QS -> DB: Create turn_approaching notification for Patient
+QS -> WS: broadcast_to_doctor_queue(doc_id, QUEUE_UPDATED)
+activate WS
+
+WS -->> DocUI: WS Event: QUEUE_UPDATED (token T003 called)
+WS -->> PatUI: WS Event: QUEUE_UPDATED & Notification Push
+deactivate WS
+
+QS --> API: Return updated QueueOut DTO
+deactivate QS
+
+API --> DocUI: 200 OK (QueueOut)
+deactivate API
+
+PatUI -> Pat: Visual Alert: "Your Token T003 has been Called!"
+Doc -> DocUI: Begins consultation with Patient
+@enduml

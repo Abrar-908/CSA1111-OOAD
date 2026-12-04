@@ -1,0 +1,111 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+abstract class OOADUser {
+  - _user_id: int
+  - _name: string
+  - _email: string
+  - _phone: string
+  - _role: string
+  - _is_active: bool
+  + user_id(): int
+  + name(): string
+  + email(): string
+  + phone(): string
+  + role(): string
+  + is_active(): bool
+  + {abstract} get_dashboard_permissions(): List<string>
+}
+
+class OOADPatient {
+  - _patient_id: int
+  - _gender: string
+  - _date_of_birth: date
+  - _emergency_contact: string
+  + patient_id(): int
+  + gender(): string
+  + emergency_contact(): string
+  + get_dashboard_permissions(): List<string>
+}
+
+class OOADDoctor {
+  - _doctor_id: int
+  - _specialization: string
+  - _qualification: string
+  - _consultation_duration: int
+  - _max_daily_appointments: int
+  + doctor_id(): int
+  + specialization(): string
+  + consultation_duration(): int
+  + max_daily_appointments(): int
+  + get_dashboard_permissions(): List<string>
+}
+
+class OOADAdmin {
+  + get_dashboard_permissions(): List<string>
+}
+
+OOADUser <|-- OOADPatient
+OOADUser <|-- OOADDoctor
+OOADUser <|-- OOADAdmin
+
+class AppointmentScheduler {
+  + {static} validate_slot_availability(availabilities, date, time): bool
+  + {static} check_capacity_and_conflicts(existing, time, max_cap): tuple<bool, string>
+}
+
+class TokenGenerator {
+  + {static} generate_token_string(seq: int): string
+  + {static} get_next_token(existing: List<string>): string
+}
+
+class QueueItem {
+  + queue_id: int
+  + appointment_id: int
+  + patient_name: string
+  + token_number: string
+  + priority_level: string
+  + appointment_time: time
+  + queue_status: string
+  + position: int
+  + estimated_wait_time: int
+  + priority_weight(): int
+}
+
+class QueueManager {
+  # avg_consultation_duration: int
+  + sort_queue_fcfs(items: List<QueueItem>): List<QueueItem>
+  # _reassign_positions_and_wait_times(items: List<QueueItem>): List<QueueItem>
+}
+
+class PriorityQueueManager {
+  + sort_priority_queue(items: List<QueueItem>): List<QueueItem>
+}
+
+QueueManager <|-- PriorityQueueManager
+PriorityQueueManager ..> QueueItem : manages
+
+class WaitingTimeEstimator {
+  + {static} calculate(patients_ahead: int, avg_duration: int): int
+}
+
+class ReportGenerator {
+  + {static} generate_appointments_csv(data: List<dict>): string
+  + {static} generate_pdf_summary(title: string, records: List<dict>): bytes
+}
+
+class AnalyticsManager {
+  + get_overview_metrics(): dict
+  + get_daily_trends(): List<dict>
+  + get_status_breakdown(): List<dict>
+}
+
+class NotificationSystem {
+  + create_notification(user_id, title, message, type)
+  + dispatch_websocket(user_id, event)
+}
+
+AppointmentScheduler ..> TokenGenerator : invokes
+PriorityQueueManager ..> WaitingTimeEstimator : computes
+@enduml

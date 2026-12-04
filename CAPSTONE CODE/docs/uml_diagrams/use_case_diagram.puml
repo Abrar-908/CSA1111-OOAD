@@ -1,0 +1,69 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Patient" as P
+actor "Doctor" as D
+actor "Admin" as A
+
+rectangle "Hospital Appointment & Patient Queue Management System" {
+  package "Module 1: Registration & Scheduling" {
+    usecase "Register & Manage Profile" as UC1
+    usecase "Login / Logout" as UC2
+    usecase "Browse Doctors & Specializations" as UC3
+    usecase "Check Doctor Availability" as UC4
+    usecase "Book Appointment" as UC5
+    usecase "Cancel Appointment" as UC6
+  }
+
+  package "Module 2: Queue & Token Allocation" {
+    usecase "Auto-Generate Unique Token (T001..)" as UC7
+    usecase "Assign Priority (Emergency/High/Normal)" as UC8
+    usecase "FCFS & Priority Queue Scheduling" as UC9
+    usecase "Call Next Patient" as UC10
+    usecase "Start & Complete Consultation" as UC11
+  }
+
+  package "Module 3: Real-Time Tracking & Analytics" {
+    usecase "Track Live Queue Position via WebSockets" as UC12
+    usecase "View Estimated Waiting Time" as UC13
+    usecase "Receive In-App Notifications" as UC14
+    usecase "Manage Doctors & Patients" as UC15
+    usecase "View Analytics Dashboard" as UC16
+    usecase "Export CSV & PDF Reports" as UC17
+  }
+}
+
+' Patient relations
+P --> UC1
+P --> UC2
+P --> UC3
+P --> UC4
+P --> UC5
+P --> UC6
+P --> UC12
+P --> UC13
+P --> UC14
+
+' Doctor relations
+D --> UC2
+D --> UC10
+D --> UC11
+D --> UC8
+D --> UC12
+
+' Admin relations
+A --> UC2
+A --> UC8
+A --> UC15
+A --> UC16
+A --> UC17
+
+' System Includes
+UC5 ..> UC7 : <<include>>
+UC7 ..> UC9 : <<include>>
+UC9 ..> UC13 : <<include>>
+UC10 ..> UC12 : <<trigger broadcast>>
+UC11 ..> UC14 : <<trigger notification>>
+@enduml

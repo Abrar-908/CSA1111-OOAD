@@ -1,0 +1,32 @@
+@startuml
+title Hospital Appointment and Patient Queue Management System - Deployment Diagram
+
+node "Client Tier (Web Browser / Mobile)" {
+  artifact "React Single Page Application\n(HTML5, TypeScript, Tailwind CSS,\nRecharts, Lucide Icons)" as ClientApp
+}
+
+node "Application Server Tier" {
+  node "FastAPI Web Application Server" {
+    artifact "Uvicorn ASGI Server" as Uvicorn
+    artifact "FastAPI REST API Engine" as FastAPIEngine
+    artifact "WebSocket Endpoint (/ws)" as WebSocketEngine
+    artifact "OOAD Priority Queue Engine" as OOADEngine
+  }
+}
+
+node "Database Tier" {
+  database "Database Engine\nPostgreSQL 15+ / SQLite Fallback" as DBInstance {
+    collections "Users & Profiles"
+    collections "Doctors & Availabilities"
+    collections "Appointments"
+    collections "Queue & Tokens"
+    collections "Consultations"
+    collections "Audit Logs & Notifications"
+  }
+}
+
+ClientApp -- Uvicorn : HTTPS / REST API (Port 8000)
+ClientApp <--> WebSocketEngine : WSS / WebSocket Live Stream (/ws)
+FastAPIEngine --> OOADEngine : In-Memory Domain Scheduling
+FastAPIEngine --> DBInstance : SQLAlchemy ORM Connection Pool (Port 5432 / local SQLite)
+@enduml

@@ -1,0 +1,60 @@
+@startuml
+title Hospital Appointment and Patient Queue Management System - Component Diagram
+
+package "Frontend Layer (React + Vite + TypeScript)" {
+  [Authentication Context & Guards] as AuthContext
+  [Notification Provider] as NotifContext
+  [Patient Portal Components] as PatientUI
+  [Doctor Console Components] as DoctorUI
+  [Admin Dashboard & Analytics] as AdminUI
+  [WebSocket Live Client] as WSClient
+  [Axios HTTP Service Client] as ApiClient
+}
+
+package "Backend API Layer (FastAPI REST & WebSocket)" {
+  [OAuth2 / JWT Security & RBAC] as AuthModule
+  [Patient API Router] as PatientAPI
+  [Doctor API Router] as DoctorAPI
+  [Appointment API Router] as ApptAPI
+  [Queue & Triage API Router] as QueueAPI
+  [Analytics & Reports API Router] as AnalyticsAPI
+  [WebSocket Connection Manager] as WSManager
+}
+
+package "Domain & OOAD Business Logic Engine" {
+  [AppointmentScheduler] as Scheduler
+  [TokenGenerator] as TokenGen
+  [PriorityQueueManager] as PQM
+  [WaitingTimeEstimator] as WaitEstimator
+  [ReportGenerator (CSV/PDF)] as ReportGen
+  [Audit Logging Service] as AuditService
+}
+
+package "Data Persistence Layer" {
+  [SQLAlchemy ORM Models] as ORM
+  database "Relational Database\n(PostgreSQL / SQLite fallback)" as Database
+}
+
+' Frontend Connections
+PatientUI --> ApiClient
+DoctorUI --> ApiClient
+AdminUI --> ApiClient
+WSClient <--> WSManager : WebSocket Full-Duplex
+ApiClient --> AuthModule : Bearer JWT
+
+' Backend Routing to OOAD Services
+ApptAPI --> Scheduler : Validate Slots & Caps
+ApptAPI --> TokenGen : Generate Tokens
+QueueAPI --> PQM : Sort Priority Queue
+QueueAPI --> WaitEstimator : Calculate Delays
+AnalyticsAPI --> ReportGen : Export CSV / PDF
+QueueAPI --> WSManager : Broadcast Live State
+QueueAPI --> AuditService : Audit Triage Changes
+
+' ORM to Database
+Scheduler --> ORM
+TokenGen --> ORM
+PQM --> ORM
+AuditService --> ORM
+ORM --> Database : SQL Transactions
+@enduml
